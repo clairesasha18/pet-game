@@ -1,0 +1,948 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sprout — your little jar creature</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --glass-deep:   #1f3b3e;
+    --glass-mid:    #2c4a52;
+    --moss:         #4a6741;
+    --moss-light:   #7a9b5e;
+    --soil:         #4a3728;
+    --cream:        #f2e9d8;
+    --amber:        #f4a950;
+    --blush:        #e8a0a0;
+    --ink:          #1a2420;
+    --paper:        #eee4cf;
+    --shadow-soft:  rgba(20,30,20,0.35);
+  }
+
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; }
+
+  body{
+    font-family:'Nunito', sans-serif;
+    background:
+      radial-gradient(ellipse at 20% -10%, #3a5240 0%, transparent 55%),
+      radial-gradient(ellipse at 80% 110%, #3a4b30 0%, transparent 55%),
+      var(--ink);
+    color: var(--cream);
+    min-height:100vh;
+    overflow-x:hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* subtle grain */
+  body::before{
+    content:"";
+    position:fixed; inset:0;
+    pointer-events:none;
+    opacity:.05;
+    background-image: radial-gradient(circle, #fff 1px, transparent 1px);
+    background-size: 3px 3px;
+    z-index: 1;
+  }
+
+  .wrap{
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+    position: relative;
+    z-index: 2;
+  }
+
+  header{
+    text-align:center;
+    margin-bottom: 8px;
+  }
+
+  .eyebrow{
+    font-family:'JetBrains Mono', monospace;
+    font-size:11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--moss-light);
+    margin: 0 0 10px;
+  }
+
+  h1{
+    font-family:'Baloo 2', sans-serif;
+    font-weight: 800;
+    font-size: clamp(32px, 7vw, 46px);
+    margin: 0 0 6px;
+    color: var(--cream);
+    letter-spacing: -0.5px;
+  }
+
+  .subtitle{
+    font-size: 15px;
+    color: #b9c4b0;
+    margin: 0 0 30px;
+  }
+
+  /* ---------- JAR ---------- */
+  .jar-stage{
+    position: relative;
+    display:flex;
+    justify-content:center;
+    margin: 10px 0 26px;
+  }
+
+  .jar{
+    position: relative;
+    width: 300px;
+    height: 340px;
+  }
+
+  .jar-glass{
+    position: absolute;
+    inset: 0;
+    border-radius: 24px 24px 46px 46px;
+    background:
+      linear-gradient(180deg, rgba(255,255,255,0.10) 0%, rgba(255,255,255,0.02) 30%, rgba(255,255,255,0.06) 100%),
+      linear-gradient(135deg, var(--glass-mid) 0%, var(--glass-deep) 70%);
+    border: 2px solid rgba(255,255,255,0.14);
+    box-shadow:
+      inset 0 0 40px rgba(0,0,0,0.35),
+      inset -14px -10px 30px rgba(0,0,0,0.25),
+      0 30px 50px -20px rgba(0,0,0,0.6);
+    overflow: hidden;
+    transition: filter 1.2s ease, background 1.2s ease;
+  }
+
+  .jar-lid{
+    position: absolute;
+    top: -14px; left: 50%;
+    transform: translateX(-50%);
+    width: 210px; height: 26px;
+    background: linear-gradient(180deg, #8a6a44, #5c4433);
+    border-radius: 8px;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.25), 0 8px 14px rgba(0,0,0,0.35);
+    z-index: 5;
+  }
+  .jar-lid::after{
+    content:"";
+    position:absolute; left:50%; top:50%;
+    transform:translate(-50%,-50%);
+    width: 170px; height: 6px;
+    background: rgba(0,0,0,0.15);
+    border-radius: 3px;
+  }
+
+  .soil{
+    position:absolute; left:0; right:0; bottom:0;
+    height: 56px;
+    background: linear-gradient(180deg, #5c4433, #3a2a1e);
+    border-radius: 0 0 44px 44px;
+  }
+  .soil::before{
+    content:"";
+    position:absolute; top:0; left:0; right:0; height:8px;
+    background: linear-gradient(180deg, rgba(0,0,0,0.25), transparent);
+  }
+
+  .leaf{
+    position:absolute;
+    width: 30px; height: 46px;
+    background: var(--moss);
+    border-radius: 0 100% 0 100%;
+    opacity: .85;
+  }
+  .leaf.l1{ left: 18px; bottom: 40px; transform: rotate(-18deg); background: var(--moss-light); }
+  .leaf.l2{ right: 14px; bottom: 44px; transform: rotate(200deg); }
+  .leaf.l3{ left: 40%; bottom: 34px; width:20px; height:30px; transform: rotate(-4deg); opacity:.6; }
+
+  .firefly{
+    position:absolute;
+    width:4px; height:4px;
+    border-radius:50%;
+    background: var(--amber);
+    box-shadow: 0 0 8px 2px var(--amber);
+    opacity:0;
+  }
+
+  .glow-lamp{
+    position:absolute; top:-6px; left:50%;
+    transform:translateX(-50%);
+    width: 120px; height: 120px;
+    border-radius:50%;
+    background: radial-gradient(circle, rgba(244,169,80,0.55), transparent 70%);
+    opacity: 0;
+    transition: opacity 1.2s ease;
+    pointer-events:none;
+    z-index:1;
+  }
+
+  /* ---------- CREATURE ---------- */
+  .creature-anchor{
+    position:absolute;
+    left:50%; bottom: 78px;
+    transform: translateX(-50%);
+    z-index: 4;
+  }
+
+  .creature{
+    position: relative;
+    width: 118px; height: 100px;
+    cursor: pointer;
+    animation: breathe 3.2s ease-in-out infinite;
+    transform-origin: bottom center;
+  }
+
+  @keyframes breathe{
+    0%,100%{ transform: translateY(0) scaleY(1); }
+    50%{ transform: translateY(-4px) scaleY(1.03); }
+  }
+
+  .creature.squish{ animation: squish .35s ease; }
+  @keyframes squish{
+    0%{ transform: scale(1,1); }
+    40%{ transform: scale(1.18,0.78); }
+    70%{ transform: scale(0.92,1.1); }
+    100%{ transform: scale(1,1); }
+  }
+
+  .creature.bounce{ animation: bounce .6s ease; }
+  @keyframes bounce{
+    0%{ transform: translateY(0); }
+    30%{ transform: translateY(-26px) rotate(-4deg); }
+    55%{ transform: translateY(0) rotate(3deg); }
+    75%{ transform: translateY(-8px); }
+    100%{ transform: translateY(0); }
+  }
+
+  .body-blob{
+    position:absolute; inset:0;
+    background: linear-gradient(160deg, var(--moss-light) 0%, var(--moss) 75%);
+    border-radius: 48% 48% 46% 46% / 58% 58% 42% 42%;
+    box-shadow: inset -10px -10px 18px rgba(0,0,0,0.18), inset 8px 10px 14px rgba(255,255,255,0.15);
+    transition: background 0.8s ease;
+  }
+
+  .spots{ position:absolute; inset:0; opacity:.5; }
+  .spots span{
+    position:absolute; background: var(--moss); border-radius:50%;
+  }
+  .spots span:nth-child(1){ width:14px; height:14px; top:18px; left:16px; }
+  .spots span:nth-child(2){ width:9px; height:9px; top:50px; right:14px; }
+  .spots span:nth-child(3){ width:7px; height:7px; bottom:16px; left:30px; }
+
+  .face{
+    position:absolute; top:32px; left:0; right:0;
+    display:flex; justify-content:center; gap:20px;
+  }
+
+  .eye{
+    width:12px; height:14px;
+    background:var(--ink);
+    border-radius: 50%;
+    position:relative;
+    transition: height .12s ease;
+  }
+  .eye::after{
+    content:"";
+    position:absolute; top:2px; left:2px;
+    width:4px; height:4px;
+    background:#fff;
+    border-radius:50%;
+    opacity:.85;
+  }
+  .eye.blink{ height:2px; }
+  .eye.sleepy{ height:3px; border-radius:2px; }
+
+  .mouth{
+    position:absolute; top:54px; left:50%;
+    transform:translateX(-50%);
+    width:20px; height:10px;
+    border-bottom: 3px solid var(--ink);
+    border-radius: 0 0 20px 20px;
+    transition: all .3s ease;
+  }
+  .mouth.sad{
+    border-bottom:none;
+    border-top: 3px solid var(--ink);
+    border-radius: 20px 20px 0 0;
+    top:58px;
+  }
+  .mouth.o{
+    border:none;
+    width:12px; height:12px;
+    border-radius:50%;
+    background: var(--ink);
+    top:52px;
+  }
+  .mouth.flat{
+    border-bottom:none;
+    border-top: 3px solid var(--ink);
+    border-radius: 0;
+    width:16px;
+    top:56px;
+  }
+
+  .blush{
+    position:absolute; top:46px;
+    width:12px; height:7px;
+    background: var(--blush);
+    border-radius:50%;
+    opacity:.7;
+    filter: blur(1px);
+  }
+  .blush.left{ left:8px; }
+  .blush.right{ right:8px; }
+
+  .foot{
+    position:absolute; bottom:-6px;
+    width:20px; height:12px;
+    background: var(--moss);
+    border-radius: 50%;
+  }
+  .foot.left{ left:22px; }
+  .foot.right{ right:22px; }
+
+  .particles{
+    position:absolute; inset:0;
+    pointer-events:none;
+    overflow: visible;
+  }
+  .particle{
+    position:absolute;
+    font-size: 18px;
+    opacity: 0;
+    left:50%; top:20%;
+  }
+  .particle.pop{ animation: floatUp 1.1s ease forwards; }
+  @keyframes floatUp{
+    0%{ opacity:1; transform: translate(-50%,0) scale(0.6); }
+    20%{ transform: translate(-50%,-8px) scale(1.1); }
+    100%{ opacity:0; transform: translate(-50%,-70px) scale(0.9); }
+  }
+
+  .zzz{
+    position:absolute; top:-6px; right:-14px;
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    color: var(--cream);
+    opacity:0;
+    font-size: 15px;
+  }
+  .zzz.show{ animation: zzzFloat 2.6s ease-in-out infinite; }
+  @keyframes zzzFloat{
+    0%{ opacity:0; transform: translate(0,0); }
+    20%{ opacity:.85; }
+    100%{ opacity:0; transform: translate(14px,-24px); }
+  }
+
+  /* ---------- NAME / SPEECH ---------- */
+  .name-tag{
+    text-align:center;
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size: 22px;
+    margin: 4px 0 2px;
+    color: var(--cream);
+  }
+  .speech{
+    text-align:center;
+    min-height: 22px;
+    font-size: 14px;
+    color: var(--amber);
+    font-weight: 600;
+    margin-bottom: 22px;
+    transition: opacity .3s ease;
+  }
+
+  /* ---------- STATS ---------- */
+  .stats{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 26px;
+  }
+
+  .stat-card{
+    background: linear-gradient(160deg, rgba(255,255,255,0.06), rgba(255,255,255,0.02));
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 14px 12px;
+  }
+
+  .stat-label{
+    font-family:'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    color: #a9b8a0;
+    display:flex;
+    align-items:center;
+    gap:6px;
+    margin-bottom: 8px;
+  }
+
+  .meter{
+    height: 8px;
+    border-radius: 6px;
+    background: rgba(255,255,255,0.08);
+    overflow:hidden;
+  }
+  .meter-fill{
+    height:100%;
+    border-radius: 6px;
+    transition: width .5s ease, background .5s ease;
+  }
+  .fill-hunger{ background: linear-gradient(90deg, var(--blush), var(--amber)); }
+  .fill-happy{ background: linear-gradient(90deg, var(--moss), var(--moss-light)); }
+  .fill-energy{ background: linear-gradient(90deg, var(--glass-mid), var(--moss-light)); }
+
+  /* ---------- THEME SWATCHES ---------- */
+  .theme-row{
+    display:flex;
+    justify-content:center;
+    gap: 10px;
+    margin: 0 0 22px;
+  }
+  .swatch{
+    width: 26px; height: 26px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.22);
+    background: var(--sw);
+    padding: 0;
+    cursor: pointer;
+    transition: transform .15s ease, border-color .15s ease;
+  }
+  .swatch:hover{ transform: scale(1.15); }
+  .swatch.active{ border-color: #fff; box-shadow: 0 0 0 3px rgba(255,255,255,0.12); }
+  .swatch:focus-visible{ outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  /* ---------- ACTIONS ---------- */
+  .actions{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 30px;
+  }
+
+  .action-btn{
+    font-family:'Baloo 2', sans-serif;
+    font-weight: 600;
+    font-size: 14px;
+    color: var(--cream);
+    background: linear-gradient(160deg, rgba(255,255,255,0.09), rgba(255,255,255,0.03));
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 14px;
+    padding: 14px 6px 10px;
+    cursor: pointer;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    transition: transform .15s ease, background .15s ease;
+  }
+  .action-btn .icon{ font-size: 22px; }
+  .action-btn:hover{ transform: translateY(-2px); background: linear-gradient(160deg, rgba(255,255,255,0.14), rgba(255,255,255,0.05)); }
+  .action-btn:active{ transform: translateY(1px) scale(0.97); }
+  .action-btn:disabled{ opacity:.4; cursor:not-allowed; transform:none; }
+  .action-btn:focus-visible{ outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  .action-btn.sleeping{ background: linear-gradient(160deg, rgba(244,169,80,0.25), rgba(244,169,80,0.08)); }
+
+  footer{
+    text-align:center;
+    font-size: 12px;
+    color: #7d8a76;
+    font-family:'JetBrains Mono', monospace;
+  }
+
+  footer button{
+    background:none; border:none;
+    color:#7d8a76;
+    text-decoration: underline;
+    cursor:pointer;
+    font-family: inherit;
+    font-size: inherit;
+    padding:0;
+  }
+
+  /* naming modal */
+  .modal-veil{
+    position:fixed; inset:0;
+    background: rgba(10,14,10,0.72);
+    display:flex; align-items:center; justify-content:center;
+    z-index: 50;
+    padding: 24px;
+  }
+  .modal{
+    background: var(--paper);
+    color: var(--ink);
+    border-radius: 20px;
+    padding: 28px 26px;
+    max-width: 320px;
+    width:100%;
+    text-align:center;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.5);
+  }
+  .modal h2{
+    font-family:'Baloo 2', sans-serif;
+    margin: 6px 0 6px;
+    font-size: 22px;
+  }
+  .modal p{
+    font-size: 14px;
+    color:#5a5145;
+    margin: 0 0 18px;
+  }
+  .modal input{
+    width:100%;
+    font-family:'Nunito', sans-serif;
+    font-size: 16px;
+    padding: 10px 14px;
+    border-radius: 10px;
+    border: 2px solid #d8cbab;
+    margin-bottom: 14px;
+    text-align:center;
+  }
+  .modal input:focus{ outline:none; border-color: var(--moss); }
+  .modal button.confirm{
+    font-family:'Baloo 2', sans-serif;
+    font-weight:700;
+    font-size: 15px;
+    background: var(--moss);
+    color: var(--cream);
+    border:none;
+    border-radius: 10px;
+    padding: 11px 20px;
+    cursor:pointer;
+    width:100%;
+  }
+  .modal button.confirm:hover{ background: #3d5636; }
+
+  @media (max-width: 420px){
+    .jar{ width: 260px; height: 300px; }
+    .stats{ gap: 10px; }
+    .actions{ gap: 8px; }
+    .action-btn{ font-size: 12px; padding: 11px 4px 8px; }
+    .action-btn .icon{ font-size: 19px; }
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .creature{ animation: none !important; }
+    .zzz.show{ animation: none !important; opacity:.7; }
+    *{ transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="modal-veil" id="nameModal">
+  <div class="modal">
+    <h2>Someone hatched 🥚</h2>
+    <p>A little jar creature just woke up and needs a name.</p>
+    <form id="nameForm">
+      <input id="nameInput" type="text" maxlength="18" placeholder="e.g. Moss" autofocus>
+      <button class="confirm" type="submit" id="nameConfirm">That's the one</button>
+    </form>
+  </div>
+</div>
+
+<div class="wrap">
+  <header>
+    <p class="eyebrow">a small living thing</p>
+    <h1>Your jar creature</h1>
+    <p class="subtitle">Check in. Feed it. Don't let it sulk.</p>
+  </header>
+
+  <div class="theme-row" id="themeRow">
+    <button class="swatch" data-theme="moss" style="--sw:#4a6741" aria-label="Moss jar theme"></button>
+    <button class="swatch" data-theme="ocean" style="--sw:#2c8f8f" aria-label="Ocean jar theme"></button>
+    <button class="swatch" data-theme="sunset" style="--sw:#d97a4a" aria-label="Sunset jar theme"></button>
+    <button class="swatch" data-theme="candy" style="--sw:#c77fb0" aria-label="Cotton candy jar theme"></button>
+    <button class="swatch" data-theme="midnight" style="--sw:#5b4b9e" aria-label="Midnight jar theme"></button>
+  </div>
+
+  <div class="jar-stage">
+    <div class="jar" id="jar">
+      <div class="glow-lamp" id="glowLamp"></div>
+      <div class="jar-lid"></div>
+      <div class="jar-glass" id="jarGlass">
+        <div class="firefly" id="fly1"></div>
+        <div class="firefly" id="fly2"></div>
+        <div class="firefly" id="fly3"></div>
+
+        <div class="creature-anchor">
+          <div class="creature" id="creature">
+            <div class="zzz" id="zzz">z z z</div>
+            <div class="particles" id="particles"></div>
+            <div class="body-blob"></div>
+            <div class="spots"><span></span><span></span><span></span></div>
+            <div class="blush left"></div>
+            <div class="blush right"></div>
+            <div class="face">
+              <div class="eye" id="eyeL"></div>
+              <div class="eye" id="eyeR"></div>
+            </div>
+            <div class="mouth" id="mouth"></div>
+            <div class="foot left"></div>
+            <div class="foot right"></div>
+          </div>
+        </div>
+
+        <div class="leaf l1"></div>
+        <div class="leaf l2"></div>
+        <div class="leaf l3"></div>
+        <div class="soil"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="name-tag" id="nameTag">—</div>
+  <div class="speech" id="speech">&nbsp;</div>
+
+  <div class="stats">
+    <div class="stat-card">
+      <div class="stat-label">🍓 Hunger</div>
+      <div class="meter"><div class="meter-fill fill-hunger" id="hungerFill"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">💛 Happy</div>
+      <div class="meter"><div class="meter-fill fill-happy" id="happyFill"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">💤 Energy</div>
+      <div class="meter"><div class="meter-fill fill-energy" id="energyFill"></div></div>
+    </div>
+  </div>
+
+  <div class="actions">
+    <button class="action-btn" id="btnFeed">
+      <span class="icon">🍓</span> Feed
+    </button>
+    <button class="action-btn" id="btnPlay">
+      <span class="icon">🎈</span> Play
+    </button>
+    <button class="action-btn" id="btnPet">
+      <span class="icon">✋</span> Pet
+    </button>
+    <button class="action-btn" id="btnSleep">
+      <span class="icon">🌙</span> Sleep
+    </button>
+  </div>
+
+  <footer>
+    day <span id="ageDays">1</span> · last seen <span id="lastSeen">now</span>
+    &nbsp;·&nbsp;
+    <button id="resetBtn">start over</button>
+  </footer>
+</div>
+
+<script>
+(function(){
+  const STORAGE_KEY = 'jarCreature.v1';
+  const DECAY_PER_HOUR = { hunger: 4, happiness: 2.5, energy: 3 }; // points lost per hour awake
+  const SLEEP_ENERGY_PER_MIN = 1.4; // energy gained per minute of sleep
+
+  const $ = id => document.getElementById(id);
+
+  const els = {
+    jar: $('jar'), jarGlass: $('jarGlass'), glowLamp: $('glowLamp'),
+    creature: $('creature'), eyeL: $('eyeL'), eyeR: $('eyeR'), mouth: $('mouth'),
+    zzz: $('zzz'), particles: $('particles'),
+    nameTag: $('nameTag'), speech: $('speech'),
+    hungerFill: $('hungerFill'), happyFill: $('happyFill'), energyFill: $('energyFill'),
+    btnFeed: $('btnFeed'), btnPlay: $('btnPlay'), btnPet: $('btnPet'), btnSleep: $('btnSleep'),
+    ageDays: $('ageDays'), lastSeen: $('lastSeen'),
+    modal: $('nameModal'), nameForm: $('nameForm'), nameInput: $('nameInput'),
+    resetBtn: $('resetBtn')
+  };
+
+  const THEME_KEY = 'jarCreature.theme.v1';
+  const THEMES = {
+    moss:     { glassDeep:'#1f3b3e', glassMid:'#2c4a52', moss:'#4a6741', mossLight:'#7a9b5e', soil:'#4a3728', cream:'#f2e9d8', amber:'#f4a950', blush:'#e8a0a0', paper:'#eee4cf' },
+    ocean:    { glassDeep:'#0d3547', glassMid:'#155066', moss:'#2c8f8f', mossLight:'#6bc4c4', soil:'#2b4a52', cream:'#eaf6f6', amber:'#f4c95d', blush:'#a0d8e8', paper:'#e3f1f0' },
+    sunset:   { glassDeep:'#4a2136', glassMid:'#7a3752', moss:'#d97a4a', mossLight:'#f0a868', soil:'#5c2f2a', cream:'#fdece0', amber:'#f4d06f', blush:'#f2b0a0', paper:'#fbe6d3' },
+    candy:    { glassDeep:'#3a2350', glassMid:'#5b3a78', moss:'#c77fb0', mossLight:'#e8a8d0', soil:'#4a2e5a', cream:'#fbeaf6', amber:'#f4a9d0', blush:'#f7c6e0', paper:'#f6e6f4' },
+    midnight: { glassDeep:'#12122a', glassMid:'#232349', moss:'#5b4b9e', mossLight:'#8b7dc8', soil:'#2a2445', cream:'#e8e4f8', amber:'#f4c95d', blush:'#9d8fd8', paper:'#e5e0f5' }
+  };
+
+  function applyTheme(name){
+    const t = THEMES[name] || THEMES.moss;
+    const root = document.documentElement.style;
+    root.setProperty('--glass-deep', t.glassDeep);
+    root.setProperty('--glass-mid', t.glassMid);
+    root.setProperty('--moss', t.moss);
+    root.setProperty('--moss-light', t.mossLight);
+    root.setProperty('--soil', t.soil);
+    root.setProperty('--cream', t.cream);
+    root.setProperty('--amber', t.amber);
+    root.setProperty('--blush', t.blush);
+    root.setProperty('--paper', t.paper);
+    document.querySelectorAll('.swatch').forEach(s => s.classList.toggle('active', s.dataset.theme === name));
+    try{ localStorage.setItem(THEME_KEY, name); }catch(e){}
+  }
+
+  function loadState(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(!raw) return null;
+      return JSON.parse(raw);
+    }catch(e){ return null; }
+  }
+
+  function saveState(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+    catch(e){ /* storage unavailable, continue in-memory */ }
+  }
+
+  function freshState(name){
+    const now = Date.now();
+    return {
+      name: name,
+      hunger: 85,      // 100 = full, 0 = starving
+      happiness: 80,
+      energy: 90,
+      asleep: false,
+      born: now,
+      lastTick: now,
+      lastSeen: now
+    };
+  }
+
+  let state = loadState();
+
+  function clamp(v){ return Math.max(0, Math.min(100, v)); }
+
+  function applyDecaySince(ms){
+    const hours = ms / 3600000;
+    if(state.asleep){
+      state.energy = clamp(state.energy + hours*60*SLEEP_ENERGY_PER_MIN);
+      state.hunger = clamp(state.hunger - hours*DECAY_PER_HOUR.hunger*0.4);
+      state.happiness = clamp(state.happiness - hours*DECAY_PER_HOUR.happiness*0.3);
+      if(state.energy >= 100){ state.asleep = false; }
+    } else {
+      state.hunger = clamp(state.hunger - hours*DECAY_PER_HOUR.hunger);
+      state.happiness = clamp(state.happiness - hours*DECAY_PER_HOUR.happiness);
+      state.energy = clamp(state.energy - hours*DECAY_PER_HOUR.energy);
+    }
+  }
+
+  function tickFromLast(){
+    const now = Date.now();
+    const elapsed = now - state.lastTick;
+    if(elapsed > 0) applyDecaySince(elapsed);
+    state.lastTick = now;
+  }
+
+  function mood(){
+    if(state.asleep) return 'asleep';
+    if(state.hunger < 25 || state.happiness < 25 || state.energy < 15) return 'sad';
+    if(state.happiness > 75 && state.hunger > 60) return 'joyful';
+    if(state.energy < 35) return 'tired';
+    return 'content';
+  }
+
+  function say(text, ms){
+    els.speech.textContent = text;
+    els.speech.style.opacity = 1;
+    clearTimeout(say._t);
+    say._t = setTimeout(()=>{ els.speech.style.opacity = 0.35; }, ms || 2600);
+  }
+
+  function spawnParticle(emoji){
+    const p = document.createElement('div');
+    p.className = 'particle pop';
+    p.textContent = emoji;
+    p.style.left = (44 + Math.random()*30) + '%';
+    els.particles.appendChild(p);
+    setTimeout(()=>p.remove(), 1200);
+  }
+
+  function render(){
+    const m = mood();
+
+    els.nameTag.textContent = state.name;
+    els.hungerFill.style.width = state.hunger + '%';
+    els.happyFill.style.width = state.happiness + '%';
+    els.energyFill.style.width = state.energy + '%';
+
+    // low-stat warning colors
+    els.hungerFill.style.filter = state.hunger < 25 ? 'saturate(1.4) brightness(0.9)' : 'none';
+    els.happyFill.style.filter = state.happiness < 25 ? 'saturate(1.4) brightness(0.9)' : 'none';
+    els.energyFill.style.filter = state.energy < 25 ? 'saturate(1.4) brightness(0.9)' : 'none';
+
+    // day / night lamp based on real local time
+    const hr = new Date().getHours();
+    const isNight = (hr >= 20 || hr < 6);
+    els.glowLamp.style.opacity = (isNight || state.asleep) ? 1 : 0;
+    els.jarGlass.style.filter = isNight ? 'brightness(0.82) saturate(1.05)' : 'none';
+
+    // mouth + eyes by mood
+    els.mouth.className = 'mouth';
+    if(m === 'asleep'){ els.mouth.classList.add('flat'); }
+    else if(m === 'sad'){ els.mouth.classList.add('sad'); }
+    else if(m === 'joyful'){ els.mouth.classList.add('o'); }
+
+    els.eyeL.className = 'eye'; els.eyeR.className = 'eye';
+    if(m === 'asleep' || m === 'tired'){
+      els.eyeL.classList.add('sleepy'); els.eyeR.classList.add('sleepy');
+    }
+
+    els.zzz.classList.toggle('show', m === 'asleep');
+    els.creature.style.opacity = m === 'asleep' ? 0.92 : 1;
+
+    // button availability
+    els.btnFeed.disabled = state.asleep;
+    els.btnPlay.disabled = state.asleep || state.energy < 10;
+    els.btnPet.disabled = false;
+    els.btnSleep.textContent = state.asleep ? '' : '';
+    els.btnSleep.classList.toggle('sleeping', state.asleep);
+    els.btnSleep.querySelector('.icon').textContent = state.asleep ? '☀️' : '🌙';
+    els.btnSleep.lastChild.textContent = state.asleep ? ' Wake' : ' Sleep';
+
+    // age / last seen
+    const days = Math.max(1, Math.floor((Date.now() - state.born) / 86400000) + 1);
+    els.ageDays.textContent = days;
+    els.lastSeen.textContent = 'now';
+
+    document.title = `${state.name} · ${m}`;
+  }
+
+  function greetOnReturn(elapsedMs){
+    const hours = elapsedMs / 3600000;
+    if(hours < 0.05) return;
+    if(hours >= 24){
+      say(`${state.name} missed you a lot 🥺`, 4000);
+    } else if(hours >= 2){
+      say(`${state.name} perked up when you came back`, 3600);
+    }
+  }
+
+  function init(){
+    let savedTheme = 'moss';
+    try{ savedTheme = localStorage.getItem(THEME_KEY) || 'moss'; }catch(e){}
+    applyTheme(savedTheme);
+
+    const returningElapsed = state ? (Date.now() - state.lastTick) : 0;
+
+    if(!state){
+      els.modal.style.display = 'flex';
+      els.nameInput.focus();
+    } else {
+      els.modal.style.display = 'none';
+      tickFromLast();
+      render();
+      greetOnReturn(returningElapsed);
+    }
+
+    els.nameForm.addEventListener('submit', e => {
+      e.preventDefault();
+      confirmName();
+    });
+
+    document.querySelectorAll('.swatch').forEach(s => {
+      s.addEventListener('click', () => applyTheme(s.dataset.theme));
+    });
+
+    els.btnFeed.addEventListener('click', feed);
+    els.btnPlay.addEventListener('click', play);
+    els.btnPet.addEventListener('click', pet);
+    els.btnSleep.addEventListener('click', toggleSleep);
+    els.resetBtn.addEventListener('click', resetAll);
+    els.creature.addEventListener('click', pet);
+
+    setInterval(()=>{ tickFromLast(); render(); saveState(); }, 15000);
+    window.addEventListener('beforeunload', ()=>{ tickFromLast(); saveState(); });
+
+    scheduleFireflies();
+  }
+
+  function confirmName(){
+    const val = els.nameInput.value.trim();
+    const name = val || 'Sprout';
+    state = freshState(name);
+    saveState();
+    els.modal.style.display = 'none';
+    render();
+    say(`Hi, I'm ${name}!`, 3200);
+  }
+
+  function bump(el, cls){
+    el.classList.remove(cls);
+    void el.offsetWidth;
+    el.classList.add(cls);
+  }
+
+  function feed(){
+    if(state.asleep) return;
+    tickFromLast();
+    state.hunger = clamp(state.hunger + 28);
+    state.happiness = clamp(state.happiness + 4);
+    bump(els.creature, 'squish');
+    spawnParticle('🍓');
+    say(pick(['Nom nom nom', 'Yesss, more of that', 'Refueled.']));
+    render(); saveState();
+  }
+
+  function play(){
+    if(state.asleep || state.energy < 10) return;
+    tickFromLast();
+    state.happiness = clamp(state.happiness + 18);
+    state.energy = clamp(state.energy - 12);
+    state.hunger = clamp(state.hunger - 4);
+    bump(els.creature, 'bounce');
+    spawnParticle('🎈');
+    say(pick(['Wheee!', 'Again! Again!', 'This is the best day.']));
+    render(); saveState();
+  }
+
+  function pet(){
+    tickFromLast();
+    state.happiness = clamp(state.happiness + 6);
+    bump(els.creature, 'squish');
+    spawnParticle(pick(['💚','✨','💛']));
+    if(!state.asleep) say(pick(['*happy wiggle*', 'mmmph', ':)']), 1800);
+    render(); saveState();
+  }
+
+  function toggleSleep(){
+    tickFromLast();
+    state.asleep = !state.asleep;
+    if(state.asleep) say(`${state.name} curls up...`, 2200);
+    else say(`${state.name} stretches and wakes up`, 2200);
+    render(); saveState();
+  }
+
+  function resetAll(){
+    if(!confirm(`Let ${state ? state.name : 'this creature'} go and hatch a new one?`)) return;
+    localStorage.removeItem(STORAGE_KEY);
+    state = null;
+    els.modal.style.display = 'flex';
+    els.nameInput.value = '';
+    els.nameInput.focus();
+  }
+
+  function pick(arr){ return arr[Math.floor(Math.random()*arr.length)]; }
+
+  function scheduleFireflies(){
+    ['fly1','fly2','fly3'].forEach((id, i) => {
+      const el = $(id);
+      el.style.left = (15 + i*30 + Math.random()*10) + '%';
+      el.style.top = (20 + Math.random()*40) + '%';
+      const loop = () => {
+        el.animate([
+          { opacity: 0, transform: 'translateY(0)' },
+          { opacity: 0.9, transform: 'translateY(-14px)' },
+          { opacity: 0, transform: 'translateY(-28px)' }
+        ], { duration: 3200 + Math.random()*1600, easing: 'ease-in-out' });
+        setTimeout(loop, 4000 + Math.random()*5000 + i*800);
+      };
+      setTimeout(loop, i*900);
+    });
+  }
+
+  init();
+})();
+</script>
+</body>
+</html>
